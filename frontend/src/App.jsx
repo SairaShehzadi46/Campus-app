@@ -1,3 +1,6 @@
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+
 import { useEffect, useState } from "react";
 import "./App.css";
 
@@ -20,22 +23,26 @@ function App() {
     loadStudents();
   }, []);
 
+  // Check backend health
   async function checkApi() {
     try {
-      const response = await fetch("/health");
+      const response = await fetch(`${API_BASE_URL}/health`);
       const result = await response.text();
 
-      setApiStatus(response.ok && result.trim() === "ok"
-        ? "Connected"
-        : "Unavailable");
+      setApiStatus(
+        response.ok && result.trim() === "ok"
+          ? "Connected"
+          : "Unavailable"
+      );
     } catch {
       setApiStatus("Unavailable");
     }
   }
 
+  // Load students from Azure SQL
   async function loadStudents() {
     try {
-      const response = await fetch("/api/students");
+      const response = await fetch(`${API_BASE_URL}/api/students`);
 
       if (!response.ok) {
         throw new Error("Could not load students");
@@ -48,6 +55,7 @@ function App() {
     }
   }
 
+  // Register student
   async function registerStudent(e) {
     e.preventDefault();
     setMessage("");
@@ -55,7 +63,7 @@ function App() {
     setLoading(true);
 
     try {
-      const response = await fetch("/api/students", {
+      const response = await fetch(`${API_BASE_URL}/api/students`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
@@ -72,7 +80,10 @@ function App() {
         throw new Error(data.error || "Student registration failed");
       }
 
-      setMessage(`Student ${data.student.Name} registered successfully!`);
+      setMessage(
+        `Student ${data.student.Name} registered successfully!`
+      );
+
       setName("");
       setEmail("");
 
@@ -84,6 +95,7 @@ function App() {
     }
   }
 
+  // Load student activity from Cosmos DB
   async function loadActivity(e) {
     e.preventDefault();
     setMessage("");
@@ -92,7 +104,9 @@ function App() {
 
     try {
       const response = await fetch(
-        `/api/activity/${encodeURIComponent(activityEmail.trim())}`
+        `${API_BASE_URL}/api/activity/${encodeURIComponent(
+          activityEmail.trim()
+        )}`
       );
 
       const data = await response.json();
@@ -108,6 +122,7 @@ function App() {
     }
   }
 
+  // Upload assignment to Azure Blob Storage
   async function uploadFile(e) {
     e.preventDefault();
     setMessage("");
@@ -124,7 +139,7 @@ function App() {
     try {
       setLoading(true);
 
-      const response = await fetch("/api/upload", {
+      const response = await fetch(`${API_BASE_URL}/api/upload`, {
         method: "POST",
         body: formData
       });
@@ -165,7 +180,11 @@ function App() {
         </nav>
 
         <div className="sidebar-footer">
-          <span className={`status-dot ${apiStatus === "Connected" ? "online" : ""}`}></span>
+          <span
+            className={`status-dot ${
+              apiStatus === "Connected" ? "online" : ""
+            }`}
+          ></span>
           API: {apiStatus}
         </div>
       </aside>
@@ -176,8 +195,13 @@ function App() {
             <p className="eyebrow">CAMPUS MANAGEMENT SYSTEM</p>
             <h1>Student Dashboard</h1>
           </div>
+
           <div className="top-status">
-            <span className={`status-dot ${apiStatus === "Connected" ? "online" : ""}`}></span>
+            <span
+              className={`status-dot ${
+                apiStatus === "Connected" ? "online" : ""
+              }`}
+            ></span>
             {apiStatus}
           </div>
         </header>
@@ -255,7 +279,11 @@ function App() {
               <p>Student information fetched from Azure SQL.</p>
             </div>
 
-            <button className="secondary-button" onClick={loadStudents}>
+            <button
+              className="secondary-button"
+              onClick={loadStudents}
+              type="button"
+            >
               Refresh List
             </button>
           </div>
@@ -312,6 +340,7 @@ function App() {
               onChange={(e) => setActivityEmail(e.target.value)}
               required
             />
+
             <button type="submit">Load Activity</button>
           </form>
 
@@ -322,7 +351,9 @@ function App() {
                 <div>
                   <strong>{item.type}</strong>
                   <p>{item.studentId}</p>
-                  <small>{new Date(item.at).toLocaleString()}</small>
+                  <small>
+                    {new Date(item.at).toLocaleString()}
+                  </small>
                 </div>
               </div>
             ))}
@@ -346,10 +377,12 @@ function App() {
               onChange={(e) => setFile(e.target.files[0] || null)}
               required
             />
+
             <button type="submit" disabled={loading}>
               {loading ? "Uploading..." : "Upload File"}
             </button>
           </form>
+
           <p className="helper-text">Maximum file size: 10 MB.</p>
         </section>
 
