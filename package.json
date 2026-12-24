@@ -1,0 +1,19 @@
+
+{
+  "name": "campus-api",
+  "version": "1.0.0",
+  "description": "CampusConnect student portal API",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@azure/cosmos": "^4.2.0",
+    "@azure/identity": "^4.5.0",
+    "@azure/storage-blob": "^12.26.0",
+    "applicationinsights": "^3.7.0",
+    "express": "^4.21.2",
+    "mssql": "^11.0.1",
+    "multer": "^1.4.5-lts.1"
+  }
+}
