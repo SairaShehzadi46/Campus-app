@@ -356,7 +356,7 @@ function App() {
                   </small>
                 </div>
               </div>
-            ))}
+            ))} 
 
             {activities.length === 0 && (
               <p className="empty-text">No activity loaded yet.</p>
