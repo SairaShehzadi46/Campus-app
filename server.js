@@ -1,4 +1,5 @@
 
+const cors = require("cors");
 const express = require("express");
 const sql = require("mssql");
 const multer = require("multer");
@@ -7,24 +8,36 @@ const crypto = require("crypto");
 const { CosmosClient } = require("@azure/cosmos");
 const { BlobServiceClient } = require("@azure/storage-blob");
 const { DefaultAzureCredential } = require("@azure/identity");
-const path = require("path");
 
 const app = express();
+
+// CORS: Allow requests from Azure Static Web Apps
+app.use(cors({
+  origin: [
+    "https://polite-meadow-033e1af0f.8.azurestaticapps.net"
+  ],
+  methods: ["GET", "POST", "OPTIONS"],
+  allowedHeaders: ["Content-Type"]
+}));
+
 app.use(express.json());
 
+// File upload configuration
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024 }
+  limits: {
+    fileSize: 10 * 1024 * 1024
+  }
 });
 
-// Application Insights: connection string is supplied by App Service.
+// Application Insights
 if (process.env.APPLICATIONINSIGHTS_CONNECTION_STRING) {
   require("applicationinsights")
     .setup()
     .start();
 }
 
-// Cosmos DB connection string comes from Key Vault reference.
+// Cosmos DB connection
 const cosmosClient = new CosmosClient(
   process.env.COSMOS_CONN
 );
@@ -33,7 +46,7 @@ const activity = cosmosClient
   .database("campus")
   .container("activity");
 
-// Blob Storage uses managed identity, not an account key.
+// Blob Storage using Managed Identity
 const credential = new DefaultAzureCredential();
 
 const blobService = new BlobServiceClient(
@@ -43,17 +56,18 @@ const blobService = new BlobServiceClient(
 
 const uploads = blobService.getContainerClient("uploads");
 
-// SQL connection string comes from Key Vault reference.
+// SQL connection
 let pool;
 
 async function getDb() {
   if (!pool) {
     pool = await sql.connect(process.env.SQL_CONN);
   }
+
   return pool;
 }
 
-// Health probe
+// Health check
 app.get("/health", (req, res) => {
   res.status(200).send("ok");
 });
@@ -121,7 +135,7 @@ app.get("/api/students", async (req, res, next) => {
   }
 });
 
-// Read student's activity
+// Read student activity
 app.get("/api/activity/:email", async (req, res, next) => {
   try {
     const email = req.params.email;
@@ -151,7 +165,7 @@ app.get("/api/activity/:email", async (req, res, next) => {
   }
 });
 
-// Upload assignment
+// Upload assignment to private Blob Storage
 app.post(
   "/api/upload",
   upload.single("file"),
@@ -185,9 +199,8 @@ app.post(
     }
   }
 );
-// Serve React frontend
-app.use(express.static(path.join(__dirname, "frontend", "dist")));
-// Error handler
+
+// Central error handler
 app.use((error, req, res, next) => {
   console.error("Application error:", error.message);
 
@@ -196,6 +209,7 @@ app.use((error, req, res, next) => {
   });
 });
 
+// Start server
 const PORT = process.env.PORT || 8080;
 
 app.listen(PORT, "0.0.0.0", () => {
